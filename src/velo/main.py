@@ -5,6 +5,8 @@ from velo.commandes.refresh import refresh
 from velo.commandes.status import status
 from velo.commandes.stations import station_list
 from velo.commandes.stations import station_search
+from velo.commandes.collect import collect
+
 
 
 def main():
@@ -31,6 +33,29 @@ def main():
         type=str,
     )
 
+    parser_collect = sous_commandes.add_parser("collect")
+
+    parser_collect.add_argument(
+        '-p',
+        "--interval", 
+        type = int,
+        default = 60
+    )
+
+    parser_collect.add_argument(
+        "--duration"
+    )
+
+    parser_collect.add_argument(
+        "--until"
+    )
+
+    parser_collect.add_argument(
+        "--once",
+        action="store_true"
+    )
+
+
     args = parser.parse_args()
 
     if args.commande == "init":
@@ -45,6 +70,14 @@ def main():
 
         elif args.action == "search":
             station_search(args.texte)
+
+    elif args.commande == "collect":
+        collect(
+            args.interval, 
+            args.duration,
+            args.until,
+            args.once
+        )
 
 
 if __name__ == "__main__":
