@@ -3,7 +3,8 @@ import argparse
 from velo.commandes.init import init
 from velo.commandes.refresh import refresh
 from velo.commandes.status import status
-from velo.commandes.favorites import favorites
+from velo.commandes.station import station_list
+from velo.commandes.station import station_search
 
 
 def main():
@@ -13,10 +14,21 @@ def main():
     sous_commandes.add_parser("init")
     sous_commandes.add_parser("status")
     sous_commandes.add_parser("refresh")
-    favorites_parser = sous_commandes.add_parser("favorites")
-    favorites_parser.add_argument("action", nargs="?")
-    favorites_parser.add_argument("station_id", nargs="?")
+    parser_station = sous_commandes.add_parser("station")
 
+    sous_commandes_station = parser_station.add_subparsers(
+        dest="action",
+        required=True
+    )
+
+    sous_commandes_station.add_parser("list")
+    
+    parser_station_search = sous_commandes_station.add_parser("search")
+
+    parser_station_search.add_argument(
+        "texte",
+        type=str,
+    )
 
     args = parser.parse_args()
 
@@ -24,11 +36,14 @@ def main():
         init()
     elif args.commande == "refresh":
         refresh()
-    if args.commande == "status":
+    elif args.commande == "status":
         status()
-    elif args.commande == "favorites":
-        favorites(args.action, args.station_id)
+    elif args.commande == "station":
+        if args.action == "list":
+            station_list()
 
+        elif args.action == "search":
+            station_search(args.texte)
 
 if __name__ == "__main__":
     main()
