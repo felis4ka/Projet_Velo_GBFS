@@ -3,8 +3,8 @@ import argparse
 from velo.commandes.init import init
 from velo.commandes.refresh import refresh
 from velo.commandes.status import status
-from velo.commandes.station import station_list
-from velo.commandes.station import station_search
+from velo.commandes.stations import station_list
+from velo.commandes.stations import station_search
 
 
 def main():
@@ -14,6 +14,7 @@ def main():
     sous_commandes.add_parser("init")
     sous_commandes.add_parser("status")
     sous_commandes.add_parser("refresh")
+
     parser_station = sous_commandes.add_parser("station")
 
     sous_commandes_station = parser_station.add_subparsers(
@@ -22,7 +23,7 @@ def main():
     )
 
     sous_commandes_station.add_parser("list")
-    
+
     parser_station_search = sous_commandes_station.add_parser("search")
 
     parser_station_search.add_argument(
@@ -44,6 +45,7 @@ def main():
 
         elif args.action == "search":
             station_search(args.texte)
+
 
 if __name__ == "__main__":
     main()

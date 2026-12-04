@@ -164,8 +164,6 @@ def charger_stations() -> list[Station]:
     return stations
 
 
-
-
 def charger_status() -> list[StationStatus]:
     """Charge les états des stations"""
     data_dir = Path.home() / ".local" / "share" / "velo"

@@ -74,11 +74,3 @@ def station_search(texte):
         if recherche in nom_normalise:
             print(f"{identifiant}  {nom}")
 
-
-       
-
-
-
-
-if __name__ == "__main__":
-    station()
