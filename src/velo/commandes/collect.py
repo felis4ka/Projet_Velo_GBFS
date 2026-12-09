@@ -53,7 +53,10 @@ def collect(interval=120, duration=None, until=None, once=False) -> None:
 
                 if last_updated != dernier_last_updated:
                     stations = data["data"]["stations"]
-                    date_releve = datetime.fromtimestamp(last_updated)
+
+                    date_releve = datetime.fromtimestamp(last_updated).astimezone()
+                    timestamp = date_releve.isoformat()
+
                     fichier = data_dir / f"{date_releve.strftime('%Y-%m-%d')}.csv"
 
                     nouveau_fichier = not fichier.exists()
@@ -63,22 +66,30 @@ def collect(interval=120, duration=None, until=None, once=False) -> None:
 
                         if nouveau_fichier:
                             writer.writerow([
+                                "timestamp",
                                 "station_id",
-                                "num_bikes_available",
-                                "num_docks_available",
+                                "bikes",
+                                "docks",
                                 "is_installed",
                                 "is_renting",
                                 "is_returning",
+                                "last_reported",
                             ])
 
                         for station in stations:
+                            last_reported = datetime.fromtimestamp(
+                                station["last_reported"]
+                            ).astimezone().isoformat()
+
                             writer.writerow([
+                                timestamp,
                                 station["station_id"],
                                 station["num_bikes_available"],
                                 station["num_docks_available"],
                                 station["is_installed"],
                                 station["is_renting"],
                                 station["is_returning"],
+                                last_reported,
                             ])
 
                     dernier_last_updated = last_updated

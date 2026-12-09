@@ -7,22 +7,12 @@ import yaml
 logger = logging.getLogger(__name__)
 
 
-def _date_fichier(fichier: Path) -> datetime:
-    try:
-        return datetime.strptime(fichier.stem, "%Y-%m-%d")
-    except ValueError:
-        return datetime.fromtimestamp(fichier.stat().st_mtime)
-
-
 def history(
     date_from: datetime | None = None,
     date_to: datetime | None = None,
 ) -> None:
     """Affiche les périodes présentes dans l'historique."""
-    config_path = Path.home() / ".config" / "velo" / "config.yaml"
-    config = yaml.safe_load(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
-    dossier_base = Path(config.get("data", {}).get("folder", Path.home() / ".local" / "share" / "velo")).expanduser()
-    history_dir = dossier_base / "vlille" if (dossier_base / "vlille").exists() else dossier_base
+    history_dir = Path.home() / ".local" / "share" / "velo" / "vlille"
 
     if not history_dir.exists():
         logger.info("Aucun historique.")
@@ -30,34 +20,42 @@ def history(
         return
 
     releves = []
+
     for fichier in sorted(history_dir.glob("*.csv")):
         try:
             with fichier.open("r", encoding="utf-8", newline="") as csvfile:
-                lignes = list(csv.DictReader(csvfile))
-        except OSError as erreur:
+                lignes = csv.DictReader(csvfile)
+
+                timestamps = set()
+
+                for ligne in lignes:
+                    if ligne.get("timestamp"):
+                        timestamp = datetime.fromisoformat(ligne["timestamp"])
+                        timestamps.add(timestamp)
+
+        except (OSError, ValueError) as erreur:
             logger.error("Impossible de lire le fichier %s : %s", fichier, erreur)
             continue
 
-        if not lignes:
-            continue
+        for timestamp in timestamps:
+            if date_from is not None and timestamp.date() < date_from.date():
+                continue
 
-        date_releve = _date_fichier(fichier)
-        if date_from is not None and date_releve.date() < date_from.date():
-            continue
-        if date_to is not None and date_releve.date() > date_to.date():
-            continue
+            if date_to is not None and timestamp.date() > date_to.date():
+                continue
 
-        releves.append(date_releve)
+            releves.append(timestamp)
 
     releves.sort()
+
     if not releves:
         logger.info("Aucun historique.")
         logger.info("Lancez d'abord la commande velo collect.")
         return
 
-    # Seuil choisi dans le README : 5 minutes
     seuil = 5 * 60
     periodes = []
+
     debut = precedent = releves[0]
     nombre_releves = 1
 
@@ -69,15 +67,22 @@ def history(
             periodes.append((debut, precedent, nombre_releves))
             debut = precedent = date_releve
             nombre_releves = 1
+
     periodes.append((debut, precedent, nombre_releves))
 
-    logger.info("Historique V'Lille : %d périodes, %d relevés", len(periodes), len(releves))
+    logger.info(
+        "Historique V'Lille : %d périodes, %d relevés",
+        len(periodes),
+        len(releves),
+    )
+
     logger.info("# Début              Fin                 Durée      Relevés")
 
     for numero, (debut, fin, nombre) in enumerate(periodes, start=1):
         duree = fin - debut
         heures = int(duree.total_seconds() // 3600)
         minutes = int((duree.total_seconds() % 3600) // 60)
+
         logger.info(
             "%d %s %s %d h %02d %d",
             numero,
