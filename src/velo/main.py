@@ -5,6 +5,8 @@ from pathlib import Path
 
 from velo.commandes.alerts import alerts
 from velo.commandes.collect import collect
+from velo.commandes.dashboard import dashboard
+from velo.commandes.favorites import favorites
 from velo.commandes.history import history
 from velo.commandes.init import init
 from velo.commandes.refresh import refresh
@@ -59,9 +61,22 @@ def main() -> None:
     parser_alerts.add_argument("--low-bikes", type=int, default=None)
     parser_alerts.add_argument("--low-docks", type=int, default=None)
 
+    parser_favorites = sous_commandes.add_parser("favorites")
+    sous_commandes_favorites = parser_favorites.add_subparsers(dest="action", required=False)
+    sous_commandes_favorites.add_parser("list")
+
+    parser_favorites_add = sous_commandes_favorites.add_parser("add")
+    parser_favorites_add.add_argument("station_id", type=str)
+
+    parser_favorites_remove = sous_commandes_favorites.add_parser("remove")
+    parser_favorites_remove.add_argument("station_id", type=str)
+
     parser_history = sous_commandes.add_parser("history")
     parser_history.add_argument("--from", dest="date_from", type=datetime.fromisoformat, default=None)
     parser_history.add_argument("--to", dest="date_to", type=datetime.fromisoformat, default=None)
+
+    parser_dashboard = sous_commandes.add_parser("dashboard")
+    parser_dashboard.add_argument("--refresh", type=int, default=None)
 
     args = parser.parse_args()
 
@@ -80,8 +95,14 @@ def main() -> None:
         collect(args.interval, args.duration, args.until, args.once)
     elif args.commande == "alerts":
         alerts(args.low_bikes, args.low_docks)
+    elif args.commande == "favorites":
+        action = args.action or "list"
+        station_id = getattr(args, "station_id", None)
+        favorites(action, station_id)
     elif args.commande == "history":
         history(args.date_from, args.date_to)
+    elif args.commande == "dashboard":
+        dashboard(args.refresh)
 
 
 if __name__ == "__main__":

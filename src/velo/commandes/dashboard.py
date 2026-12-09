@@ -17,8 +17,8 @@ def dashboard(refresh=None):
     with open(config_fichier, "r", encoding="utf-8") as fichier:
         config = yaml.safe_load(fichier)
 
-    if refresh is None:
-        refresh = config.get("refresh", 60)
+    if refresh_seconds is None:
+        refresh_seconds = config.get("refresh_seconds", 60)
 
     dernieres_donnees = "Aucune donnée disponible."
     derniere_date = None
