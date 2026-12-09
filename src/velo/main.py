@@ -6,6 +6,7 @@ from velo.commandes.status import status
 from velo.commandes.stations import station_list
 from velo.commandes.stations import station_search
 from velo.commandes.collect import collect
+from velo.commandes.dashboard import dashboard
 
 
 
@@ -56,6 +57,16 @@ def main():
     )
 
 
+    parser_dashboard = sous_commandes.add_parser("dashboard")
+
+    parser_dashboard.add_argument(
+    "--refresh",
+    type=int,
+    default=None,
+    help="Intervalle d'actualisation en secondes"
+    )
+
+
     args = parser.parse_args()
 
     if args.commande == "init":
@@ -64,6 +75,8 @@ def main():
         refresh()
     elif args.commande == "status":
         status()
+    elif args.commande == "dashboard":
+        dashboard(args.refresh)
     elif args.commande == "station":
         if args.action == "list":
             station_list()

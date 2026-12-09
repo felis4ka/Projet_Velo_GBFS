@@ -29,18 +29,31 @@ def dashboard(refresh=None):
         
         while True:
 
-            for secondes in range(60, 0, -1):
+            os.system("cls")
+
+            date = datetime.now()
+
+            print("V'Lille - Tableau de bord")
+            print(f"Actualisation du {date:%d/%m/%Y à %H:%M:%S}")
+
+            try:
+
+                print("Status de la station V'Lille :")
+                status()
+
+                print("Stations favorites")
+                #load_favorites
+
+            except requests.exceptions.RequestException as e :
+                print(f"Erreur du réseau : {e}")
+
+            for secondes in range(refresh, 0, -1):
                 print(
                     f"\rProchaine actualisation dans {secondes:2d} s",
                     end="",
                     flush=True
                 )
-
-            
-    except requests.exceptions.RequestException as e :
-        erreur = str(e)
-
-    os.system("cls")
+                time.sleep(1)
 
     except KeyboardInterrupt:
         print("\nFermeture du dashboard.")
