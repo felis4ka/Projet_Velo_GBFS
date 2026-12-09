@@ -2,6 +2,7 @@ import argparse
 from datetime import datetime
 import logging
 from pathlib import Path
+import yaml
 
 from velo.commandes.alerts import alerts
 from velo.commandes.collect import collect
@@ -16,12 +17,20 @@ from velo.commandes.status import status
 
 def configurer_logging() -> None:
     """Configure les logs vers la console et vers un fichier."""
+    config_fichier = Path.home() / ".config" / "velo" / "config.yaml"
+    niveau_texte = "INFO"
+    if config_fichier.exists():
+        config = yaml.safe_load(config_fichier.read_text(encoding="utf-8")) or {}
+        niveau_texte = str(config.get("logging", {}).get("level", "INFO")).upper()
+
+    niveau = getattr(logging, niveau_texte, logging.INFO)
+
     log_dir = Path.home() / ".local" / "share" / "velo" / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     log_fichier = log_dir / "velo.log"
 
     logging.basicConfig(
-        level=logging.INFO,
+        level=niveau,
         format="%(message)s",
         handlers=[
             logging.StreamHandler(),
