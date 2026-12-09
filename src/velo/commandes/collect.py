@@ -1,51 +1,60 @@
-from pathlib import Path
-import requests
-from datetime import datetime
 import csv
+from datetime import datetime
+import logging
+from pathlib import Path
 import time
+import requests
 
+logger = logging.getLogger(__name__)
 
 url_status = "https://media.ilevia.fr/opendata/station_status.json"
 
 
-def collect(interval=60, duration=None, until=None, once=False):
+def collect(interval=120, duration=None, until=None, once=False) -> None:
+    if interval is None:
+        interval = 120
 
-    data_dir = Path.home() / ".local" / "share" / "velo"
+    data_dir = Path.home() / ".local" / "share" / "velo" / "vlille"
+    data_dir.mkdir(parents=True, exist_ok=True)
 
     if duration is not None:
         if duration.endswith("h"):
             duration = int(duration[:-1]) * 3600
         elif duration.endswith("m"):
             duration = int(duration[:-1]) * 60
+        elif duration.endswith("s"):
+            duration = int(duration[:-1])
+        else:
+            duration = int(duration)
 
     if until is not None:
         until = datetime.strptime(until, "%Y-%m-%d %H:%M")
 
-    debut_collecte = datetime.now() 
+    debut_collecte = datetime.now()
     nombre_releves = 0
-    dernier_last_updated = None # Retient la date du dernier relever pour éviter les doublons
+    dernier_last_updated = None
 
-    try: 
-        while True: # Permet de faire la collecte en continue
+    try:
+        while True:
             maintenant = datetime.now()
 
-            if duration is not None and (maintenant - debut_collecte).total_seconds() >= duration: # On compare le temps écoulé depuis le début et on sort de la collecte quand la durée est atteinte
-                break 
-
-            if until is not None and maintenant >= until: # On fait la même chose avec until, mais on compare l'heure actuelle avec la date et l'heure de fin qui est demandé
+            if duration is not None and (maintenant - debut_collecte).total_seconds() >= duration:
                 break
 
-            try: # On récupère les données avec requests, on télécharge station_status et on transforme la réponse en données python
-                reponse = requests.get(url_status)
+            if until is not None and maintenant >= until:
+                break
+
+            try:
+                reponse = requests.get(url_status, timeout=10)
                 reponse.raise_for_status()
                 data = reponse.json()
 
                 last_updated = data["last_updated"]
 
-                if last_updated != dernier_last_updated: # On évite les doublons
+                if last_updated != dernier_last_updated:
                     stations = data["data"]["stations"]
-                    date_releve = datetime.fromtimestamp(last_updated) # Permet de transformer le timestamp en date
-                    fichier = data_dir / date_releve.strftime("%Y-%m-%d.csv")
+                    date_releve = datetime.fromtimestamp(last_updated)
+                    fichier = data_dir / f"{date_releve.strftime('%Y-%m-%d')}.csv"
 
                     nouveau_fichier = not fichier.exists()
 
@@ -54,30 +63,31 @@ def collect(interval=60, duration=None, until=None, once=False):
 
                         if nouveau_fichier:
                             writer.writerow([
+                                "station_id",
                                 "num_bikes_available",
                                 "num_docks_available",
                                 "is_installed",
-                                "is_renting", 
-                                "is_returning"
+                                "is_renting",
+                                "is_returning",
                             ])
 
-                        for station in stations: # On parcourt les stations du réseau et on y met nos données
+                        for station in stations:
                             writer.writerow([
                                 station["station_id"],
-                                station["num_bikes_available"], 
+                                station["num_bikes_available"],
                                 station["num_docks_available"],
-                                station["is_installed"], 
+                                station["is_installed"],
                                 station["is_renting"],
-                                station["is_returning"]
+                                station["is_returning"],
                             ])
 
-                        dernier_last_updated = last_updated
-                        nombre_releves += 1
+                    dernier_last_updated = last_updated
+                    nombre_releves += 1
 
             except Exception as erreur:
-                print(f"Erreur de réseau : {erreur}")
+                logger.error("Erreur de réseau : %s", erreur)
 
-            if once: 
+            if once:
                 break
 
             time.sleep(interval)
@@ -87,6 +97,6 @@ def collect(interval=60, duration=None, until=None, once=False):
 
     fin_collecte = datetime.now()
 
-    print(f"Nombre de relevés : {nombre_releves}")
-    print(f"Début : {debut_collecte.strftime('%d/%m/%Y %H:%M:%S')}")
-    print(f"Fin : {fin_collecte.strftime('%d/%m/%Y %H:%M:%S')}")
+    logger.info("Nombre de relevés : %d", nombre_releves)
+    logger.info("Début : %s", debut_collecte.strftime("%d/%m/%Y %H:%M:%S"))
+    logger.info("Fin : %s", fin_collecte.strftime("%d/%m/%Y %H:%M:%S"))

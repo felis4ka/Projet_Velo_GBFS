@@ -1,65 +1,72 @@
 import argparse
+from datetime import datetime
+import logging
+from pathlib import Path
 
+from velo.commandes.alerts import alerts
+from velo.commandes.collect import collect
+from velo.commandes.history import history
 from velo.commandes.init import init
 from velo.commandes.refresh import refresh
+from velo.commandes.stations import station_list, station_search
 from velo.commandes.status import status
-from velo.commandes.stations import station_list
-from velo.commandes.stations import station_search
-from velo.commandes.collect import collect
 
 
+def configurer_logging() -> None:
+    """Configure les logs vers la console et vers un fichier."""
+    log_dir = Path.home() / ".local" / "share" / "velo" / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_fichier = log_dir / "velo.log"
 
-def main():
-    parser = argparse.ArgumentParser()
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(message)s",
+        handlers=[
+            logging.StreamHandler(),
+            logging.FileHandler(log_fichier, encoding="utf-8"),
+        ],
+        force=True,
+    )
+
+
+def main() -> None:
+    """Point d'entrée de la commande velo."""
+    configurer_logging()
+
+    parser = argparse.ArgumentParser(prog="velo")
     sous_commandes = parser.add_subparsers(dest="commande")
 
-    sous_commandes.add_parser("init")
+    parser_init = sous_commandes.add_parser("init")
+    parser_init.add_argument("--force", action="store_true")
+
     sous_commandes.add_parser("status")
     sous_commandes.add_parser("refresh")
 
     parser_station = sous_commandes.add_parser("station")
-
-    sous_commandes_station = parser_station.add_subparsers(
-        dest="action",
-        required=True
-    )
-
+    sous_commandes_station = parser_station.add_subparsers(dest="action", required=True)
     sous_commandes_station.add_parser("list")
 
     parser_station_search = sous_commandes_station.add_parser("search")
-
-    parser_station_search.add_argument(
-        "texte",
-        type=str,
-    )
+    parser_station_search.add_argument("texte", type=str)
 
     parser_collect = sous_commandes.add_parser("collect")
+    parser_collect.add_argument("-p", "--interval", type=int, default=None)
+    parser_collect.add_argument("--duration")
+    parser_collect.add_argument("--until")
+    parser_collect.add_argument("--once", action="store_true")
 
-    parser_collect.add_argument(
-        '-p',
-        "--interval", 
-        type = int,
-        default = 60
-    )
+    parser_alerts = sous_commandes.add_parser("alerts")
+    parser_alerts.add_argument("--low-bikes", type=int, default=None)
+    parser_alerts.add_argument("--low-docks", type=int, default=None)
 
-    parser_collect.add_argument(
-        "--duration"
-    )
-
-    parser_collect.add_argument(
-        "--until"
-    )
-
-    parser_collect.add_argument(
-        "--once",
-        action="store_true"
-    )
-
+    parser_history = sous_commandes.add_parser("history")
+    parser_history.add_argument("--from", dest="date_from", type=datetime.fromisoformat, default=None)
+    parser_history.add_argument("--to", dest="date_to", type=datetime.fromisoformat, default=None)
 
     args = parser.parse_args()
 
     if args.commande == "init":
-        init()
+        init(force=args.force)
     elif args.commande == "refresh":
         refresh()
     elif args.commande == "status":
@@ -67,17 +74,14 @@ def main():
     elif args.commande == "station":
         if args.action == "list":
             station_list()
-
         elif args.action == "search":
             station_search(args.texte)
-
     elif args.commande == "collect":
-        collect(
-            args.interval, 
-            args.duration,
-            args.until,
-            args.once
-        )
+        collect(args.interval, args.duration, args.until, args.once)
+    elif args.commande == "alerts":
+        alerts(args.low_bikes, args.low_docks)
+    elif args.commande == "history":
+        history(args.date_from, args.date_to)
 
 
 if __name__ == "__main__":
