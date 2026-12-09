@@ -1,7 +1,8 @@
 import argparse
-from datetime import datetime
 import logging
+from datetime import datetime
 from pathlib import Path
+
 import yaml
 
 from velo.commandes.alerts import alerts
@@ -10,6 +11,7 @@ from velo.commandes.dashboard import dashboard
 from velo.commandes.favorites import favorites
 from velo.commandes.history import history
 from velo.commandes.init import init
+from velo.commandes.query import query
 from velo.commandes.refresh import refresh
 from velo.commandes.stations import station_list, station_search
 from velo.commandes.status import status
@@ -87,6 +89,28 @@ def main() -> None:
     parser_dashboard = sous_commandes.add_parser("dashboard")
     parser_dashboard.add_argument("--refresh", type=int, default=None)
 
+    parser_query = sous_commandes.add_parser("query")
+    parser_query.add_argument(
+        "--metric",
+        nargs="+",
+        required=True,
+        choices=["avg_bikes", "avg_docks", "empty_rate", "full_rate"],
+    )
+    parser_query.add_argument("--date", dest="date_str", type=str, default=None)
+    parser_query.add_argument("--from", dest="date_from", type=str, default=None)
+    parser_query.add_argument("--to", dest="date_to", type=str, default=None)
+    parser_query.add_argument("--period", nargs="+", type=int, default=None)
+    parser_query.add_argument("--days", nargs="+", type=str, default=None)
+    parser_query.add_argument("--hours", type=str, default=None)
+    parser_query.add_argument("--station", type=str, default=None)
+    parser_query.add_argument(
+        "--by",
+        dest="group_by",
+        choices=["station", "hour", "weekday", "day"],
+        default=None,
+    )
+    parser_query.add_argument("--top", type=int, default=None)
+
     args = parser.parse_args()
 
     if args.commande == "init":
@@ -112,6 +136,19 @@ def main() -> None:
         history(args.date_from, args.date_to)
     elif args.commande == "dashboard":
         dashboard(args.refresh)
+    elif args.commande == "query":
+        query(
+            metrics=args.metric,
+            date_str=args.date_str,
+            date_from=args.date_from,
+            date_to=args.date_to,
+            periods=args.period,
+            days=args.days,
+            hours=args.hours,
+            station=args.station,
+            group_by=args.group_by,
+            top=args.top,
+        )
 
 
 if __name__ == "__main__":
