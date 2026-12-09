@@ -1,9 +1,12 @@
 import time
-import os
+import logging
 from pathlib import Path
 from datetime import datetime
 import yaml
 import requests
+from rich.console import Console
+from rich.panel import Panel
+from rich.live import Live
 
 from velo.commandes.status import status
 from velo.commandes.favorites import favorites
@@ -11,50 +14,54 @@ from velo.commandes.alerts import alerts
 
 
 config_fichier = Path.home() / ".config" / "velo" / "config.yaml"
+favorites_fichier = Path.home() / ".local" / "share" / "velo" / "ville" / "favorites.json"
+
+logger = logging.getLogger(__name__)
+console = Console()
+
 
 def dashboard(refresh=None):
 
     with open(config_fichier, "r", encoding="utf-8") as fichier:
         config = yaml.safe_load(fichier)
 
-    if refresh_seconds is None:
-        refresh_seconds = config.get("refresh_seconds", 60)
-
-    dernieres_donnees = "Aucune donnée disponible."
-    derniere_date = None
-    erreur = None
-
+    if refresh is None:
+        refresh = config["dashboard"].get("refresh_seconds", 60)
 
     try:
-        
+
         while True:
 
-            os.system("cls")
+            console.clear()
 
             date = datetime.now()
 
-            print("V'Lille - Tableau de bord")
-            print(f"Actualisation du {date:%d/%m/%Y à %H:%M:%S}")
+            console.print(
+                Panel(
+                    f"Actualisation du {date:%d/%m/%Y à %H:%M:%S}",
+                    title="V'Lille - Tableau de bord",
+                    style="bold cyan",
+                )
+            )
 
             try:
 
-                print("Status de la station V'Lille :")
+                console.rule("[bold green]Status de la station V'Lille")
                 status()
 
-                print("Stations favorites")
-                #load_favorites
+                console.rule("[bold yellow]Stations favorites")
+                favorites()
 
-            except requests.exceptions.RequestException as e :
-                print(f"Erreur du réseau : {e}")
+                console.rule("[bold red]Alertes")
+                alerts()
 
-            for secondes in range(refresh, 0, -1):
-                print(
-                    f"\rProchaine actualisation dans {secondes:2d} s",
-                    end="",
-                    flush=True
-                )
-                time.sleep(1)
+            except requests.exceptions.RequestException as e:
+                console.print(f"[bold red]Erreur du réseau :[/bold red] {e}")
+
+            with Live(console=console, transient=True) as live:
+                for secondes in range(refresh, 0, -1):
+                    live.update(f"[dim]Prochaine actualisation dans {secondes:2d} s[/dim]")
+                    time.sleep(1)
 
     except KeyboardInterrupt:
-        print("\nFermeture du dashboard.")
-
+        console.print("\n[bold]Fermeture du dashboard.[/bold]")
