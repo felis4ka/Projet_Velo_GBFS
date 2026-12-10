@@ -1,6 +1,7 @@
-from datetime import datetime
 import logging
+from datetime import datetime
 from pathlib import Path
+
 import requests
 
 logger = logging.getLogger(__name__)
@@ -22,6 +23,7 @@ def status() -> None:
 
     if fichier_info.exists():
         import json
+
         data_info = json.loads(fichier_info.read_text(encoding="utf-8"))
     else:
         reponse_info = requests.get(url_info, timeout=10)
@@ -30,8 +32,7 @@ def status() -> None:
 
     stations_info = data_info["data"]["stations"]
     noms_stations = {
-        s["station_id"]: s.get("name", s["station_id"])
-        for s in stations_info
+        s["station_id"]: s.get("name", s["station_id"]) for s in stations_info
     }
 
     hors_service = []

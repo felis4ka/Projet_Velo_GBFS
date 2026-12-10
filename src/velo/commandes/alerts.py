@@ -1,7 +1,8 @@
-from datetime import datetime
 import json
 import logging
+from datetime import datetime
 from pathlib import Path
+
 import requests
 import yaml
 
@@ -14,13 +15,22 @@ def _extraire_feeds(gbfs: dict) -> list[dict]:
     data_gbfs = gbfs.get("data", {})
     if isinstance(data_gbfs.get("feeds"), list):
         return data_gbfs["feeds"]
-    premier = next((v for v in data_gbfs.values() if isinstance(v, dict) and isinstance(v.get("feeds"), list)), {})
+    premier = next(
+        (
+            v
+            for v in data_gbfs.values()
+            if isinstance(v, dict) and isinstance(v.get("feeds"), list)
+        ),
+        {},
+    )
     return premier.get("feeds", [])
 
 
 def alerts(low_bikes=None, low_docks=None) -> None:
     """Affiche les alertes actuelles du réseau."""
-    config = yaml.safe_load((Path.home() / ".config/velo/config.yaml").read_text(encoding="utf-8"))
+    config = yaml.safe_load(
+        (Path.home() / ".config/velo/config.yaml").read_text(encoding="utf-8")
+    )
     seuils = config.get("alerts", {})
     nom_reseau = config.get("network", {}).get("name", "V'Lille")
 
@@ -29,7 +39,9 @@ def alerts(low_bikes=None, low_docks=None) -> None:
     if low_docks is None:
         low_docks = seuils.get("low_docks", 2)
 
-    dossier = Path(config.get("data", {}).get("folder", Path.home() / ".local/share/velo")).expanduser()
+    dossier = Path(
+        config.get("data", {}).get("folder", Path.home() / ".local/share/velo")
+    ).expanduser()
     fichier_infos = dossier / "station_information.json"
 
     feeds = []
@@ -39,14 +51,28 @@ def alerts(low_bikes=None, low_docks=None) -> None:
         try:
             gbfs = requests.get(gbfs_url, timeout=10).json()
             feeds = _extraire_feeds(gbfs)
-            url = next((f["url"] for f in feeds if f.get("name") == "station_status" and f.get("url")), data)
+            url = next(
+                (
+                    f["url"]
+                    for f in feeds
+                    if f.get("name") == "station_status" and f.get("url")
+                ),
+                data,
+            )
         except Exception:
             url = data
 
     if fichier_infos.exists():
         infos = json.loads(fichier_infos.read_text(encoding="utf-8"))
     else:
-        url_infos = next((f["url"] for f in feeds if f.get("name") == "station_information" and f.get("url")), None)
+        url_infos = next(
+            (
+                f["url"]
+                for f in feeds
+                if f.get("name") == "station_information" and f.get("url")
+            ),
+            None,
+        )
         if url_infos:
             try:
                 infos = requests.get(url_infos, timeout=10).json()
@@ -55,7 +81,10 @@ def alerts(low_bikes=None, low_docks=None) -> None:
         else:
             infos = {}
 
-    noms = {str(s["station_id"]): s["name"] for s in infos.get("data", {}).get("stations", [])}
+    noms = {
+        str(s["station_id"]): s["name"]
+        for s in infos.get("data", {}).get("stations", [])
+    }
 
     reponse = requests.get(url, timeout=10)
     reponse.raise_for_status()
@@ -88,6 +117,16 @@ def alerts(low_bikes=None, low_docks=None) -> None:
         logger.info("Aucune alerte.")
         return
 
-    logger.info("Hors service (%d)  %s", len(hors_service), ", ".join(hors_service) if hors_service else "aucune")
-    logger.info("Vide ou presque (%d)  %s", len(vides), ", ".join(vides) if vides else "aucune")
-    logger.info("Pleine ou presque (%d)  %s", len(pleines), ", ".join(pleines) if pleines else "aucune")
+    logger.info(
+        "Hors service (%d)  %s",
+        len(hors_service),
+        ", ".join(hors_service) if hors_service else "aucune",
+    )
+    logger.info(
+        "Vide ou presque (%d)  %s", len(vides), ", ".join(vides) if vides else "aucune"
+    )
+    logger.info(
+        "Pleine ou presque (%d)  %s",
+        len(pleines),
+        ", ".join(pleines) if pleines else "aucune",
+    )

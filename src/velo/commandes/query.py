@@ -139,7 +139,7 @@ def charger_noms_stations(network_dir: Path) -> dict[str, str]:
     try:
         donnees = json.loads(fichier.read_text(encoding="utf-8"))
         stations = donnees.get("data", {}).get("stations", [])
-    except (OSError, ValueError, TypeError):
+    except OSError, ValueError, TypeError:
         return {}
 
     noms: dict[str, str] = {}
@@ -285,7 +285,9 @@ def _parser_heures(hours: str) -> tuple[int, int]:
         debut = int(morceaux[0])
         fin = int(morceaux[1])
     except ValueError as erreur:
-        raise ValueError(f"Format d'heures invalide : '{hours}' (attendu ex: 7-9)") from erreur
+        raise ValueError(
+            f"Format d'heures invalide : '{hours}' (attendu ex: 7-9)"
+        ) from erreur
 
     if debut < 0 or debut > 23 or fin < 0 or fin > 24 or debut > fin:
         raise ValueError(f"Plage horaire invalide : '{hours}'")
@@ -325,7 +327,10 @@ def filtrer_lignes(
             and ts_vers_periode.get(ligne.timestamp) not in periodes_autorisees
         ):
             continue
-        if jours_autorises is not None and ligne.timestamp.weekday() not in jours_autorises:
+        if (
+            jours_autorises is not None
+            and ligne.timestamp.weekday() not in jours_autorises
+        ):
             continue
         if plage_heures is not None:
             heure_debut, heure_fin = plage_heures
@@ -344,7 +349,9 @@ def filtrer_lignes(
     return resultat
 
 
-def calculer_metriques(lignes: list[LigneReleve], metrics: list[str]) -> dict[str, float]:
+def calculer_metriques(
+    lignes: list[LigneReleve], metrics: list[str]
+) -> dict[str, float]:
     """Calcule les métriques demandées sur un groupe de lignes."""
     total = len(lignes)
     if total == 0:
@@ -427,7 +434,9 @@ def query(
 
         config = charger_config()
         dossier_defaut = Path.home() / ".local" / "share" / "velo"
-        dossier_base = Path(config.get("data", {}).get("folder", dossier_defaut)).expanduser()
+        dossier_base = Path(
+            config.get("data", {}).get("folder", dossier_defaut)
+        ).expanduser()
         network_dir = dossier_base / "vlille"
 
         intervalle = config.get("collect", {}).get("interval_seconds", 120)
@@ -459,7 +468,9 @@ def query(
             sys.exit(1)
 
         timestamps_selection = sorted({ligne.timestamp for ligne in lignes_filtrees})
-        periodes_utilisees = sorted({ts_vers_periode[ts] for ts in timestamps_selection})
+        periodes_utilisees = sorted(
+            {ts_vers_periode[ts] for ts in timestamps_selection}
+        )
 
         liste_p = ", ".join(str(p) for p in periodes_utilisees)
         libelle_p = "périodes" if len(periodes_utilisees) > 1 else "période"

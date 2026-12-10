@@ -73,7 +73,9 @@ def main() -> None:
     parser_alerts.add_argument("--low-docks", type=int, default=None)
 
     parser_favorites = sous_commandes.add_parser("favorites")
-    sous_commandes_favorites = parser_favorites.add_subparsers(dest="action", required=False)
+    sous_commandes_favorites = parser_favorites.add_subparsers(
+        dest="action", required=False
+    )
     sous_commandes_favorites.add_parser("list")
 
     parser_favorites_add = sous_commandes_favorites.add_parser("add")
@@ -83,8 +85,12 @@ def main() -> None:
     parser_favorites_remove.add_argument("station_id", type=str)
 
     parser_history = sous_commandes.add_parser("history")
-    parser_history.add_argument("--from", dest="date_from", type=datetime.fromisoformat, default=None)
-    parser_history.add_argument("--to", dest="date_to", type=datetime.fromisoformat, default=None)
+    parser_history.add_argument(
+        "--from", dest="date_from", type=datetime.fromisoformat, default=None
+    )
+    parser_history.add_argument(
+        "--to", dest="date_to", type=datetime.fromisoformat, default=None
+    )
 
     parser_dashboard = sous_commandes.add_parser("dashboard")
     parser_dashboard.add_argument("--refresh", type=int, default=None)

@@ -1,8 +1,9 @@
-from datetime import datetime
 import json
 import logging
-from pathlib import Path
 import sys
+from datetime import datetime
+from pathlib import Path
+
 import requests
 import yaml
 
@@ -19,7 +20,9 @@ def load_favorites(favorites_path: Path) -> list[str]:
     try:
         data = json.loads(favorites_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as erreur:
-        raise ValueError(f"Erreur de lecture du fichier des favoris : {erreur}") from erreur
+        raise ValueError(
+            f"Erreur de lecture du fichier des favoris : {erreur}"
+        ) from erreur
     if not isinstance(data, list):
         raise TypeError("Le format du fichier des favoris est invalide.")
     return [str(item) for item in data]
@@ -27,10 +30,14 @@ def load_favorites(favorites_path: Path) -> list[str]:
 
 def save_favorites(favorites_path: Path, favorite_ids: list[str]) -> None:
     favorites_path.parent.mkdir(parents=True, exist_ok=True)
-    favorites_path.write_text(json.dumps(favorite_ids, ensure_ascii=False, indent=2), encoding="utf-8")
+    favorites_path.write_text(
+        json.dumps(favorite_ids, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
 
-def add_favorites(favorites_path: Path, station_id: str, stations: list[Station]) -> list[str]:
+def add_favorites(
+    favorites_path: Path, station_id: str, stations: list[Station]
+) -> list[str]:
     ids_valides = {station.station_id for station in stations}
     if station_id not in ids_valides:
         raise ValueError(f"Identifiant de station inconnu : {station_id}")
@@ -86,7 +93,9 @@ def etat_station(status: StationStatus | None) -> str:
 def charger_config() -> dict:
     config_path = Path.home() / ".config" / "velo" / "config.yaml"
     if not config_path.exists():
-        raise ValueError(f"Configuration introuvable ({config_path}). Lancez d'abord 'velo init'.")
+        raise ValueError(
+            f"Configuration introuvable ({config_path}). Lancez d'abord 'velo init'."
+        )
     try:
         config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as erreur:
@@ -109,7 +118,14 @@ def trouver_url_flux(gbfs_url: str, nom_flux: str) -> str:
         data_gbfs.get("feeds")
         if isinstance(data_gbfs.get("feeds"), list)
         else data_gbfs.get("fr", {}).get("feeds")
-        or next((v["feeds"] for v in data_gbfs.values() if isinstance(v, dict) and "feeds" in v), [])
+        or next(
+            (
+                v["feeds"]
+                for v in data_gbfs.values()
+                if isinstance(v, dict) and "feeds" in v
+            ),
+            [],
+        )
     )
     for feed in feeds:
         if feed.get("name") == nom_flux and feed.get("url"):
@@ -122,13 +138,23 @@ def charger_stations(network_dir: Path) -> list[Station]:
     if not fichier.exists():
         fichier = network_dir.parent / "station_information.json"
     if not fichier.exists():
-        raise ValueError(f"Fichier {fichier} introuvable. Lancez d'abord 'velo init' ou 'velo refresh'.")
+        raise ValueError(
+            f"Fichier {fichier} introuvable. Lancez d'abord 'velo init' ou 'velo refresh'."
+        )
     try:
-        liste_stations = json.loads(fichier.read_text(encoding="utf-8"))["data"]["stations"]
+        liste_stations = json.loads(fichier.read_text(encoding="utf-8"))["data"][
+            "stations"
+        ]
     except (OSError, ValueError, KeyError, TypeError) as erreur:
-        raise ValueError(f"Erreur de lecture de station_information.json : {erreur}") from erreur
+        raise ValueError(
+            f"Erreur de lecture de station_information.json : {erreur}"
+        ) from erreur
     return [
-        Station(station_id=str(s["station_id"]), name=str(s["name"]), capacity=int(s["capacity"]))
+        Station(
+            station_id=str(s["station_id"]),
+            name=str(s["name"]),
+            capacity=int(s["capacity"]),
+        )
         for s in liste_stations
     ]
 
@@ -140,7 +166,9 @@ def charger_status(gbfs_url: str) -> list[StationStatus]:
         reponse.raise_for_status()
         liste_stations = reponse.json()["data"]["stations"]
     except (requests.RequestException, ValueError, KeyError, TypeError) as erreur:
-        raise ValueError(f"Impossible de récupérer l'état des stations : {erreur}") from erreur
+        raise ValueError(
+            f"Impossible de récupérer l'état des stations : {erreur}"
+        ) from erreur
     return [
         StationStatus(
             station_id=str(s["station_id"]),
@@ -159,7 +187,9 @@ def favorites(action: str | None = None, station_id: str | None = None) -> None:
     try:
         config = charger_config()
         dossier_defaut = Path.home() / ".local" / "share" / "velo"
-        dossier_base = Path(config.get("data", {}).get("folder", dossier_defaut)).expanduser()
+        dossier_base = Path(
+            config.get("data", {}).get("folder", dossier_defaut)
+        ).expanduser()
         network_dir = dossier_base / "vlille"
         favorites_path = network_dir / "favorites.json"
         action = action or "list"
@@ -180,12 +210,16 @@ def favorites(action: str | None = None, station_id: str | None = None) -> None:
         elif action == "list":
             gbfs_url = config.get("network", {}).get("gbfs_url")
             if not gbfs_url:
-                raise ValueError("Réglage 'network.gbfs_url' manquant dans config.yaml.")
+                raise ValueError(
+                    "Réglage 'network.gbfs_url' manquant dans config.yaml."
+                )
             stations = charger_stations(network_dir)
             statuses = charger_status(str(gbfs_url))
             result = get_favorite_details(favorites_path, stations, statuses)
             if not result:
-                logger.info("Aucun favori. Ajoutez une station avec 'velo favorites add <id>'.")
+                logger.info(
+                    "Aucun favori. Ajoutez une station avec 'velo favorites add <id>'."
+                )
                 return
             logger.info("%-5s %-30s %6s %7s", "ID", "Station", "Vélos", "Places")
             for station, status in result:

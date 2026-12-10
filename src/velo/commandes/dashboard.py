@@ -1,20 +1,22 @@
-import time
 import logging
-from pathlib import Path
+import time
 from datetime import datetime
-import yaml
+from pathlib import Path
+
 import requests
+import yaml
 from rich.console import Console
-from rich.panel import Panel
 from rich.live import Live
+from rich.panel import Panel
 
-from velo.commandes.status import status
-from velo.commandes.favorites import favorites
 from velo.commandes.alerts import alerts
-
+from velo.commandes.favorites import favorites
+from velo.commandes.status import status
 
 config_fichier = Path.home() / ".config" / "velo" / "config.yaml"
-favorites_fichier = Path.home() / ".local" / "share" / "velo" / "ville" / "favorites.json"
+favorites_fichier = (
+    Path.home() / ".local" / "share" / "velo" / "ville" / "favorites.json"
+)
 
 logger = logging.getLogger(__name__)
 console = Console()
@@ -29,9 +31,7 @@ def dashboard(refresh=None):
         refresh = config["dashboard"].get("refresh_seconds", 60)
 
     try:
-
         while True:
-
             console.clear()
 
             date = datetime.now()
@@ -45,7 +45,6 @@ def dashboard(refresh=None):
             )
 
             try:
-
                 console.rule("[bold green]Status de la station V'Lille")
                 status()
 
@@ -60,7 +59,9 @@ def dashboard(refresh=None):
 
             with Live(console=console, transient=True) as live:
                 for secondes in range(refresh, 0, -1):
-                    live.update(f"[dim]Prochaine actualisation dans {secondes:2d} s[/dim]")
+                    live.update(
+                        f"[dim]Prochaine actualisation dans {secondes:2d} s[/dim]"
+                    )
                     time.sleep(1)
 
     except KeyboardInterrupt:

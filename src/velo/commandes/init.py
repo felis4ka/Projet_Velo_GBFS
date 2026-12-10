@@ -1,5 +1,6 @@
 import logging
 from pathlib import Path
+
 import requests
 import yaml
 
@@ -85,9 +86,7 @@ def init(force: bool = False) -> None:
             reponse = requests.get(urls_feeds[donnees], timeout=10)
             reponse.raise_for_status()
 
-            (network_dir / f"{donnees}.json").write_text(
-                reponse.text, encoding="utf-8"
-            )
+            (network_dir / f"{donnees}.json").write_text(reponse.text, encoding="utf-8")
             if donnees == "station_information":
                 donnees_json = reponse.json()
                 nb_stations = len(donnees_json["data"]["stations"])

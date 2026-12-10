@@ -1,6 +1,7 @@
-from datetime import datetime
 import logging
+from datetime import datetime
 from pathlib import Path
+
 import requests
 
 logger = logging.getLogger(__name__)
@@ -19,16 +20,13 @@ def refresh() -> None:
         "vehicle_types.json",
     ]
 
-    nb_stations = 0
-    date_maj = "inconnue"
-
     try:
         reponse = requests.get(url, timeout=10)
         reponse.raise_for_status()
         donnees_json = reponse.json()
 
         if "last_updated" in donnees_json:
-            date_maj = datetime.fromtimestamp(donnees_json["last_updated"]).strftime(
+            datetime.fromtimestamp(donnees_json["last_updated"]).strftime(
                 "%Y-%m-%d %H:%M:%S"
             )
 
@@ -46,7 +44,7 @@ def refresh() -> None:
 
                     if donnees == "station_information.json":
                         donnees_station = reponse_feed.json()
-                        nb_stations = len(donnees_station["data"]["stations"])
+                        len(donnees_station["data"]["stations"])
 
         logger.info("Les fichiers ont été de nouveau téléchargé.")
 

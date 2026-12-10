@@ -1,6 +1,7 @@
 import logging
 import re
 import unicodedata
+
 import requests
 
 logger = logging.getLogger(__name__)

@@ -1,8 +1,9 @@
 import csv
-from datetime import datetime
 import logging
-from pathlib import Path
 import time
+from datetime import datetime
+from pathlib import Path
+
 import requests
 
 logger = logging.getLogger(__name__)
@@ -38,7 +39,10 @@ def collect(interval=120, duration=None, until=None, once=False) -> None:
         while True:
             maintenant = datetime.now()
 
-            if duration is not None and (maintenant - debut_collecte).total_seconds() >= duration:
+            if (
+                duration is not None
+                and (maintenant - debut_collecte).total_seconds() >= duration
+            ):
                 break
 
             if until is not None and maintenant >= until:
@@ -65,32 +69,38 @@ def collect(interval=120, duration=None, until=None, once=False) -> None:
                         writer = csv.writer(csvfile)
 
                         if nouveau_fichier:
-                            writer.writerow([
-                                "timestamp",
-                                "station_id",
-                                "bikes",
-                                "docks",
-                                "is_installed",
-                                "is_renting",
-                                "is_returning",
-                                "last_reported",
-                            ])
+                            writer.writerow(
+                                [
+                                    "timestamp",
+                                    "station_id",
+                                    "bikes",
+                                    "docks",
+                                    "is_installed",
+                                    "is_renting",
+                                    "is_returning",
+                                    "last_reported",
+                                ]
+                            )
 
                         for station in stations:
-                            last_reported = datetime.fromtimestamp(
-                                station["last_reported"]
-                            ).astimezone().isoformat()
+                            last_reported = (
+                                datetime.fromtimestamp(station["last_reported"])
+                                .astimezone()
+                                .isoformat()
+                            )
 
-                            writer.writerow([
-                                timestamp,
-                                station["station_id"],
-                                station["num_bikes_available"],
-                                station["num_docks_available"],
-                                station["is_installed"],
-                                station["is_renting"],
-                                station["is_returning"],
-                                last_reported,
-                            ])
+                            writer.writerow(
+                                [
+                                    timestamp,
+                                    station["station_id"],
+                                    station["num_bikes_available"],
+                                    station["num_docks_available"],
+                                    station["is_installed"],
+                                    station["is_renting"],
+                                    station["is_returning"],
+                                    last_reported,
+                                ]
+                            )
 
                     dernier_last_updated = last_updated
                     nombre_releves += 1
