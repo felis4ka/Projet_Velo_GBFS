@@ -14,6 +14,7 @@ def history(
     """Affiche les périodes présentes dans l'historique."""
     history_dir = Path.home() / ".local" / "share" / "velo" / "vlille"
 
+    # Si y'a pas de dossier historique, alors on a aucune collecte
     if not history_dir.exists():
         logger.info("Aucun historique.")
         logger.info("Lancez d'abord la commande velo collect.")
@@ -21,12 +22,13 @@ def history(
 
     releves = []
 
+    # Parcourt tous les fichiers CSV en lecture
     for fichier in sorted(history_dir.glob("*.csv")):
-        try:
+        try: # On ouvre le CSV en mode "lecture"
             with fichier.open("r", encoding="utf-8", newline="") as csvfile:
                 lignes = csv.DictReader(csvfile)
 
-                timestamps = set()
+                timestamps = set() # Permet de faire un seul relevé sur toutes les stations
 
                 for ligne in lignes:
                     if ligne.get("timestamp"):
@@ -37,7 +39,7 @@ def history(
             logger.error("Impossible de lire le fichier %s : %s", fichier, erreur)
             continue
 
-        for timestamp in timestamps:
+        for timestamp in timestamps: # On récupère nos timestamps dans la durée choisie
             if date_from is not None and timestamp.date() < date_from.date():
                 continue
 
@@ -46,20 +48,20 @@ def history(
 
             releves.append(timestamp)
 
-    releves.sort()
+    releves.sort() # On trie 
 
     if not releves:
         logger.info("Aucun historique.")
         logger.info("Lancez d'abord la commande velo collect.")
         return
 
-    seuil = 5 * 60
+    seuil = 5 * 60 # En gros, deux relevés espacés de 5min ou moins sont considérés comme étant de la même période
     periodes = []
 
     debut = precedent = releves[0]
     nombre_releves = 1
 
-    for date_releve in releves[1:]:
+    for date_releve in releves[1:]: # On parcout nos relevés, on regarde si on dépasse le seuil, si c'est le cas, plus de la même période donc 1 nouvelle période
         if (date_releve - precedent).total_seconds() <= seuil:
             precedent = date_releve
             nombre_releves += 1
